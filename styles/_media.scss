@@ -1,8 +1,30 @@
-@media screen and (max-width: 600px) {
-  header {
-    padding: 0;
-  }
-  header .right-header {
-    padding: 0 !important;
-  }
+@media (max-width: 900px) {
+  .shell { width: 91%; }
+  .header-inner { gap: .7rem; }
+  .header-actions { gap: .4rem; }
+  .hero-layout { gap: 1rem; }
+  .projects { gap: .8rem; }
+  .project-body { padding: 1rem; }
+}
+@media (max-width: 700px) {
+  .header-inner { flex-wrap: wrap; padding-top: .8rem; gap: .55rem 1rem; }
+  nav { order: 3; width: 100%; justify-content: space-between; gap: .5rem; padding-block: .5rem .75rem; }
+  .hero-layout { grid-template-columns: 1fr; padding-block: 2.6rem 1.5rem; }
+  h1 { font-size: clamp(4rem, 12vw, 5.6rem); }
+  .architecture { max-width: 480px; justify-self: center; margin-top: 1rem; }
+  .stack-inner { align-items: start; flex-direction: column; gap: .8rem; padding-block: 1rem; }
+  .stack-inner .eyebrow { border: 0; }
+  .stack-inner ul { justify-content: start; flex-wrap: wrap; gap: .5rem 1.2rem; }
+  .stack-inner li { font-size: .95rem; }
+  .projects, .split { grid-template-columns: 1fr; gap: 1.5rem; }
+  .project-art { height: 165px; }
+  .project-body { padding: 1.3rem; }
+  .section { padding-block: 2.9rem; }
+  .section-head { flex-wrap: wrap; }
+  .fields { grid-template-columns: 1fr; }
+  .section-head .text-link { font-size: .85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .project { transition: none; }
 }
