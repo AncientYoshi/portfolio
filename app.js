@@ -52,12 +52,12 @@ function drawStack() {
   pen.setTransform(width / 600, 0, 0, canvas.height / 400, 0, 0);
   pen.lineJoin = "round";
   const light = root.dataset.theme === "light";
-  const edge = light ? "#588046" : "#77a765";
-  const bright = light ? "#4c762b" : "#b4fa83";
-  const trace = light ? "#99b28d" : "#40543c";
-  const top = light ? "#dae8ce" : "#253328";
-  const face = light ? "#b0c3a7" : "#1c2720";
-  const side = light ? "#bdcfb0" : "#1b211e";
+  const edge = light ? "#536f9a" : "#7898c6";
+  const bright = light ? "#2858ad" : "#96baff";
+  const trace = light ? "#9eaec8" : "#41516c";
+  const top = light ? "#dde6f5" : "#263349";
+  const face = light ? "#b3c3db" : "#1e293c";
+  const side = light ? "#c5d2e6" : "#192336";
   const iso = (x, z, y) => [274 + x - z, y + (x + z) * .465];
 
   function path(points, color, fill, weight = 1) {
@@ -158,7 +158,7 @@ function drawStack() {
   }
 
   function trafficArrow(centerY, direction) {
-    const color = direction === 1 ? bright : (light ? "#166b71" : "#81d5db");
+    const color = direction === 1 ? bright : (light ? "#9d470e" : "#ffb477");
     const tipY = centerY + direction * 8;
     path([[railX, centerY - direction * 8], [railX, tipY]], color, null, 2.6);
     path([[railX - 5, tipY - direction * 6], [railX, tipY],
@@ -189,7 +189,7 @@ function drawStack() {
     dot(...points[0],2.4,bright);
     const [x,y] = points[points.length-1];
     pen.font = "12px ui-monospace, monospace";
-    pen.fillStyle = light ? "#36512f" : "#adc0a5";
+    pen.fillStyle = light ? "#384e71" : "#b2c4de";
     pen.fillText(label,x+7,y+4);
   }
   callout([[376,apiY-20],[417,83],[440,83]],"API layer");
