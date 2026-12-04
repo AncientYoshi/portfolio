@@ -32,13 +32,23 @@ themeButton.addEventListener("click", () => {
 
 const canvas = document.getElementById("stack");
 const pen = canvas.getContext("2d");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let elapsed = 0;
+let lastFrame = null;
+let frame = null;
+let inView = !("IntersectionObserver" in window);
 
 // All three enclosures share a projection so the connectors align between layers.
 function drawStack() {
   if (!pen || !canvas.clientWidth) return;
   const width = Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 3));
-  canvas.width = width;
-  canvas.height = Math.round(width * 2 / 3);
+  const height = Math.round(width * 2 / 3);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.clearRect(0, 0, width, height);
   pen.setTransform(width / 600, 0, 0, canvas.height / 400, 0, 0);
   pen.lineJoin = "round";
   const light = root.dataset.theme === "light";
@@ -104,14 +114,18 @@ function drawStack() {
       dot(...points[points.length-1],2.2,edge);
     });
   }
-  enclosure(267,false);
-  for (const y of [196,125]) {
+  const lift = reducedMotion.matches ? 0 : Math.sin(elapsed * Math.PI * 2 / 6);
+  const apiY = 125 - 11 * lift;
+  const servicesY = 196 - 4 * lift;
+  const storageY = 267 + 2 * lift;
+  enclosure(storageY,false);
+  for (const [y, below] of [[servicesY, storageY], [apiY, servicesY]]) {
     pen.setLineDash([3,4]);
     for (const [x,z] of [[-62,62],[62,62],[62,-62],[-62,-62]]) {
-      path([iso(x,z,y+18),iso(x,z,y+71)],edge,null);
+      path([iso(x,z,y+18),iso(x,z,below)],edge,null);
     }
     pen.setLineDash([]);
-    enclosure(y,y === 125);
+    enclosure(y, y === apiY);
   }
 
   // Connect the processor to its board, then draw the package and its pins.
@@ -119,20 +133,56 @@ function drawStack() {
     for (let i = -3; i <= 3; i++) {
       const lane = i * 7;
       const end = 48 + (Math.abs(i) % 3) * 4;
-      path([iso(28*dir,lane,125),iso(39*dir,lane,125),iso(45*dir,lane+4,125),iso(end*dir,lane+4,125)],edge,null,.8);
-      path([iso(lane,28*dir,125),iso(lane,39*dir,125),iso(lane-4,45*dir,125),iso(lane-4,end*dir,125)],edge,null,.8);
-      dot(...iso(end*dir,lane+4,125),1.1,edge);
+      path([iso(28*dir,lane,apiY),iso(39*dir,lane,apiY),iso(45*dir,lane+4,apiY),iso(end*dir,lane+4,apiY)],edge,null,.8);
+      path([iso(lane,28*dir,apiY),iso(lane,39*dir,apiY),iso(lane-4,45*dir,apiY),iso(lane-4,end*dir,apiY)],edge,null,.8);
+      dot(...iso(end*dir,lane+4,apiY),1.1,edge);
     }
   }
-  plane(-28,-28,56,56,124,bright,face);
-  plane(-23,-23,46,46,122,edge,top);
+  plane(-28,-28,56,56,apiY-1,bright,face);
+  plane(-23,-23,46,46,apiY-3,edge,top);
   pen.save();
-  pen.transform(1,.465,-1,.465,274,122);
+  pen.transform(1,.465,-1,.465,274,apiY-3);
   pen.fillStyle = bright;
   pen.font = "bold 19px monospace";
   pen.textAlign = "center";
   pen.fillText("</>",0,6);
   pen.restore();
+
+  // Route traffic beside the stack so the plates never obscure the arrow.
+  const railX = 99;
+  const ports = [apiY + 9, servicesY + 9, storageY + 9];
+  path([[railX, ports[0]], [railX, ports[2]]], edge, null);
+  for (const portY of ports) {
+    path([[railX, portY], [132, portY]], edge, null);
+    dot(132, portY, 2, edge);
+  }
+
+  function trafficArrow(centerY, direction) {
+    const color = direction === 1 ? bright : (light ? "#166b71" : "#81d5db");
+    const tipY = centerY + direction * 8;
+    path([[railX, centerY - direction * 8], [railX, tipY]], color, null, 2.6);
+    path([[railX - 5, tipY - direction * 6], [railX, tipY],
+          [railX + 5, tipY - direction * 6]], color, null, 2.6);
+    pen.save();
+    pen.fillStyle = color;
+    pen.font = "600 13px ui-monospace, monospace";
+    pen.textAlign = "right";
+    pen.fillText(direction === 1 ? "Request" : "Response", railX - 12, centerY + 4);
+    pen.restore();
+  }
+
+  if (reducedMotion.matches) {
+    trafficArrow((ports[0] + ports[1]) / 2, 1);
+    trafficArrow((ports[1] + ports[2]) / 2, -1);
+  } else {
+    const route = [0, 1, 2, 1, 0];
+    const phase = (elapsed / 1.25) % 4;
+    const leg = Math.floor(phase);
+    const from = ports[route[leg]];
+    const to = ports[route[leg + 1]];
+    const progress = (1 - Math.cos(Math.PI * (phase - leg))) / 2;
+    trafficArrow(from + (to - from) * progress, Math.sign(to - from));
+  }
 
   function callout(points, label) {
     path(points,edge,null,.85);
@@ -142,14 +192,38 @@ function drawStack() {
     pen.fillStyle = light ? "#36512f" : "#adc0a5";
     pen.fillText(label,x+7,y+4);
   }
-  callout([[376,105],[417,83],[440,83]],"API layer");
-  callout([[395,206],[429,188],[451,188]],"Services");
-  callout([[390,282],[427,263],[450,263]],"Storage");
+  callout([[376,apiY-20],[417,83],[440,83]],"API layer");
+  callout([[395,servicesY+10],[429,188],[451,188]],"Services");
+  callout([[390,storageY+15],[427,263],[450,263]],"Storage");
 }
 
+function animate(timestamp) {
+  if (lastFrame !== null) elapsed += (timestamp - lastFrame) / 1000;
+  lastFrame = timestamp;
+  drawStack();
+  frame = requestAnimationFrame(animate);
+}
+
+function syncMotion() {
+  cancelAnimationFrame(frame);
+  lastFrame = null;
+  if (pen && inView && !document.hidden) {
+    drawStack();
+    if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
+  }
+}
+
+reducedMotion.addEventListener("change", syncMotion);
+document.addEventListener("visibilitychange", syncMotion);
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    syncMotion();
+  }).observe(canvas);
+}
 if ("ResizeObserver" in window) {
   new ResizeObserver(drawStack).observe(canvas);
 } else {
   window.addEventListener("resize", drawStack);
 }
-drawStack();
+syncMotion();
